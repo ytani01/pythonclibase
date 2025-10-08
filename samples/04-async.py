@@ -6,6 +6,7 @@
 #  - ``asyncclickは``、バグがあり、使い物にならない。
 #  - **回避策**: 通常の main から、asyncio.run で async_main を呼び出す。
 #
+# # 以下、各非同期関数の動作タイミング
 #
 #  func1()
 #    |    func2()
@@ -21,7 +22,7 @@ import asyncio
 
 import click
 
-from pyclickutils import click_common_opts
+from pythonclibase import click_common_opts
 
 
 async def func1():
@@ -50,11 +51,7 @@ async def async_main(ctx, debug):
     if debug:
         print(f"[DEBUG] async_main> command.name = '{ctx.command.name}'")
         print("[DEBUG] async_main> call async functions ..")
-    await asyncio.gather(
-        func1(),
-        func2(),
-        func3()
-    )
+    await asyncio.gather(func1(), func2(), func3())
     if debug:
         print("[DEBUG] async_main> all done.")
     return "done"
@@ -65,14 +62,13 @@ async def async_main(ctx, debug):
 def main(ctx, debug):
     """normal main.
 
-       asyncio.run(async_main())
+    asyncio.run(async_main())
     """
     print("main> call async_main()")
 
     result = asyncio.run(async_main(ctx, debug))  # 重要！
 
     print(f"main> result from async_main(): {result}")
-
 
 
 if __name__ == "__main__":

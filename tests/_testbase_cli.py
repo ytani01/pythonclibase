@@ -191,7 +191,7 @@ class CLITestBase:
         """
         cmdline_str, cmdline_list = self._cmdline(command, args)
         print(f"\n# cmdline = {cmdline_str!r}")
-        print(f"# cmdline_list = {cmdline_list}")
+        # print(f"# cmdline_list = {cmdline_list}")
 
         try:
             if input_data:
@@ -220,13 +220,14 @@ class CLITestBase:
         if not e_out:
             return
 
-        print(f"```{label}\n{out_str}```")
+        print(f"## {label}: expected: {e_out}")
+        print(f"### ```\n{out_str}```")
 
         if isinstance(e_out, str):
             e_out = [e_out]
 
         for _o in e_out:
-            print(f"## expect: {_o!r}")
+            print(f"### {_o!r} in {label}")
             assert _o in out_str
 
     def assert_result(
@@ -239,8 +240,12 @@ class CLITestBase:
         """Assert result"""
         self.assert_out_str("stdout", result.stdout, e_stdout)
         self.assert_out_str("stderr", result.stderr, e_stderr)
+        
+        # return code
         if isinstance(e_ret, int):
-            print(f"## returncode: {result.returncode} == {e_ret}")
+            print(
+                f"### returncode: {result.returncode} == {e_ret}(expected)"
+            )
             assert result.returncode == e_ret
         else:
             pass  # ignore

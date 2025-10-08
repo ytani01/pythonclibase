@@ -5,7 +5,7 @@
 #
 import click
 
-from pyclickutils import click_common_opts
+from pythonclibase import click_common_opts
 
 
 @click.command()
