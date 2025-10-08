@@ -240,12 +240,10 @@ class CLITestBase:
         """Assert result"""
         self.assert_out_str("stdout", result.stdout, e_stdout)
         self.assert_out_str("stderr", result.stderr, e_stderr)
-        
+
         # return code
         if isinstance(e_ret, int):
-            print(
-                f"### returncode: {result.returncode} == {e_ret}(expected)"
-            )
+            print(f"### returncode: {result.returncode} == {e_ret}(expected)")
             assert result.returncode == e_ret
         else:
             pass  # ignore

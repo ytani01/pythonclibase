@@ -1,6 +1,6 @@
 import click
 
-from . import __package__, __version__, click_common_opts, get_logger
+from . import CliBase, __package__, __version__, click_common_opts, get_logger
 
 
 @click.group(invoke_without_command=True)
@@ -15,16 +15,23 @@ def cli(ctx, debug):
     if sub_command_name:
         __log.debug("sub command = %s", sub_command_name)
     else:
+        click.echo(f"\nThis is '{__package__}.{command_name}()'\n")
         click.echo(ctx.get_help())
 
 
 @cli.command()
+@click.option("--script_file", "-s", type=str, default="", help="script file")
 @click_common_opts(__version__)
-def sub1(ctx, debug):
-    """Sub-command #1."""
+def default(ctx, script_file, debug):
+    """CliBase behavior."""
     command_name = ctx.command.name
     __log = get_logger(__name__, debug)
-    __log.debug("command name=%a", command_name)
+    __log.debug("command name=%a, script_file=%a", command_name, script_file)
 
-    click.echo(f"  {command_name}")
-    click.echo(f"  {__package__}")
+    click.echo()
+    click.echo(f"* package: {__package__}")
+    click.echo(f"* this command: {command_name}")
+    click.echo()
+
+    app = CliBase(script_file=script_file, debug=debug)
+    app.main()

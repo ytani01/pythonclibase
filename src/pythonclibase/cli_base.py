@@ -10,32 +10,38 @@ from .mylogger import errmsg, get_logger
 
 
 class CliBase:
-    """CLI base class"""
+    """CLI base class
 
-    PROMPT_STR = "> "
+    **使用法**
+    このクラスを継承して、parse_line(), exec()をオーバライドする。
+    """
+
+    DEF_PROMPT_STR = "> "
     COMMENT_STR = "#"
     SPECIAL_COMMAND_PREFIX = ":"
+
+    TMP_HISTFILE = "/tmp/history_file"
 
     HIST_LEN = 500
 
     def __init__(
         self,
-        prompt_prefix: str,
-        history_file: str,
-        script_file=None,
+        prompt_str: str = DEF_PROMPT_STR,
+        history_file: str = TMP_HISTFILE,
+        script_file: str | None = None,
         debug=False,
     ):
         """Contractor."""
         self.__debug = debug
         self.__log = get_logger(self.__class__.__name__, self.__debug)
         self.__log.debug(
-            "prompt_prefix=%s, history_file=%s, script_file=%s",
-            prompt_prefix,
+            "prompt_str=%a, history_file=%a, script_file=%a",
+            prompt_str,
             history_file,
             script_file,
         )
 
-        self.prompt_prefix = prompt_prefix
+        self.prompt_str = prompt_str
 
         self.history_file = os.path.expanduser(
             os.path.expandvars(history_file)
@@ -48,7 +54,7 @@ class CliBase:
             )
             self.__log.debug("script_file=%a", self.script_file)
         else:
-            self.script_file = ""
+            self.script_file = None
 
         try:
             readline.read_history_file(self.history_file)
@@ -95,17 +101,18 @@ class CliBase:
         エラー時には、""(空文字列)を返すようにすること。
         """
         self.__log.debug("line=%a", line)
-        if line == "*** error ***":
-            return ""
 
-        return f"exec {line}"
+        result_str = line[::-1]  # 文字列反転(just an example)
+        self.__log.debug("result_str=%a")
+
+        return result_str
 
     def parse_line(self, line: str) -> str:
         """Parse line.
         **TO BE OVERRIDE**
         """
         self.__log.debug("line=%a", line)
-        return f"*** {line} ***"
+        return line
 
     def handle_special(self, line: str):
         """Handle special command."""
@@ -119,6 +126,8 @@ class CliBase:
 
         if not line:
             return True
+
+        line = line.strip()
 
         if line.startswith(self.COMMENT_STR):
             self.__log.debug("comment line: ignored")
@@ -139,7 +148,7 @@ class CliBase:
             if not result:
                 print("[ERROR]")
             else:
-                print(f"result={result!r}")
+                print(f"result = {result!r}")
         except Exception as _e:
             self.__log.warning(errmsg(_e))
             return False
@@ -151,10 +160,7 @@ class CliBase:
         try:
             while True:
                 try:
-                    _line = input(self.prompt_prefix + self.PROMPT_STR)
-                    _line = _line.strip()
-                    self.__log.debug("line=%a", _line)
-                    # readline.write_history_file(self.history_file)
+                    _line = input(self.prompt_str)
                 except EOFError as _e:
                     print(" [EOF]")
                     self.__log.debug(errmsg(_e))
@@ -179,9 +185,6 @@ class CliBase:
 
         with open(script_file, "r") as f:
             for _line in f:
-                _line = _line.strip()
-                self.__log.debug("line=%a", _line)
-
                 if self.process_line(_line):
                     continue
                 else:
