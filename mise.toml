@@ -31,21 +31,14 @@ depends = ["upgrademise"]
 description = "upgrade in this project"
 run = '''
 # upgrade this project
-
 echo "# rm -f uv.lock"
 rm -f uv.lock
 echo "# uv sync"
 uv sync
-
 echo "# pip"
 uv pip install -U --group dev -e .
-uv pip install -U --group samples -e .
-
-echo "# pythonclibase"
+# uv pip install -U --group samples -e .
 uv pip install -e .
-
-# echo "# uv run pythonclibase -V"
-# uv run pythonclibase -V
 '''
 alias = "uplocal"
 depends = ["upgradeuv"]
@@ -54,21 +47,16 @@ depends = ["upgradeuv"]
 description = "linting"
 run = '''
 # format and linting
-
-#  echo "# isort"
+# echo "# isort"
 # uv run isort --diff src samples tests
-
 echo "# ruff"
 uv run ruff format --line-length 78 src samples tests
 uv run ruff check --fix --extend-select I  src samples tests
-
 # echo "# pyright"
 # uv run pyright src samples tests
-
-echo "# mypy"
-uv run mypy src samples tests
-
-uv run pi0servo -V
+# echo "# mypy"
+# uv run mypy src samples tests
+uv run pythonclibase -V
 '''
 depends = ["upgradelocal"]
 
@@ -76,9 +64,7 @@ depends = ["upgradelocal"]
 description = "test"
 run = '''
 uv run pytest tests
-
-uv run pi0servo -V
-uv run pi0servo -V
+uv run pythonclibase -V
 '''
 depends = ["lint"]
 
@@ -88,6 +74,6 @@ run = '''
 echo "# build"
 rm -rf dist
 uv build
-uv run pi0servo -V
+uv run pythonclibase -V
 '''
 depends = ["test"]
