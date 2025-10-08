@@ -1,0 +1,41 @@
+[project]
+name = "pythonclibase"
+dynamic = ["version"]
+description = "CLI base for Python"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Yoichi Tanibayashi", email = "yoichi@tanibayashi.jp" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "click>=8.3.0",
+]
+
+[build-system]
+requires = [hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+    "ruff>=0.14.0",
+]
+
+[tool.ruff]
+line-length = 78
+target-version = "py311"
+lint.select = ["E", "F", "I"]
+exclude = ["tests/data", "venv", ".git", "__pycache__"]
+
+[tool.ruff.format]
+docstring-code-line-length = 78
+
+[tool.ruff.lint.per-file-ignores]
+"conftest.py" = ["F401", "F811"]
+
+[tool.pytest.ini_options]
+pythonpath = "tests"
