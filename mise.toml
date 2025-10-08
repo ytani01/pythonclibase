@@ -1,0 +1,93 @@
+[tasks.upgradeapt]
+description = "upgrade apt packages"
+run = '''
+echo "# upgrade apt packages"
+LANG=C sudo apt update
+LANG=C sudo apt upgrade
+LANG=C sudo apt autoremove -y
+'''
+alias = "upapt"
+
+[tasks.upgrademise]
+description = "upgrade mise"
+run = '''
+echo "# upgrade mise"
+mise self-update
+mise up
+'''
+alias = "upmise"
+depends = ["upgradeapt"]
+
+[tasks.upgradeuv]
+description = "upgrade uv"
+run = '''
+echo "# upgrade uv"
+uv tool upgrade --all
+'''
+alias = "upuv"
+depends = ["upgrademise"]
+
+[tasks.upgradelocal]
+description = "upgrade in this project"
+run = '''
+# upgrade this project
+
+echo "# rm -f uv.lock"
+rm -f uv.lock
+echo "# uv sync"
+uv sync
+
+echo "# pip"
+uv pip install -U --group dev -e .
+uv pip install -U --group samples -e .
+
+echo "# pythonclibase"
+uv pip install -e .
+
+# echo "# uv run pythonclibase -V"
+# uv run pythonclibase -V
+'''
+alias = "uplocal"
+depends = ["upgradeuv"]
+
+[tasks.lint]
+description = "linting"
+run = '''
+# format and linting
+
+#  echo "# isort"
+# uv run isort --diff src samples tests
+
+echo "# ruff"
+uv run ruff format --line-length 78 src samples tests
+uv run ruff check --fix --extend-select I  src samples tests
+
+# echo "# pyright"
+# uv run pyright src samples tests
+
+echo "# mypy"
+uv run mypy src samples tests
+
+uv run pi0servo -V
+'''
+depends = ["upgradelocal"]
+
+[tasks.test]
+description = "test"
+run = '''
+uv run pytest tests
+
+uv run pi0servo -V
+uv run pi0servo -V
+'''
+depends = ["lint"]
+
+[tasks.build]
+description = "build"
+run = '''
+echo "# build"
+rm -rf dist
+uv build
+uv run pi0servo -V
+'''
+depends = ["test"]
