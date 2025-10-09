@@ -1,7 +1,7 @@
 import pytest
 
 CMD = "pythonclibase"
-SUB_CMD = ["default"]
+SUB_CMD = ["cli"]
 
 
 @pytest.fixture(autouse=True)
@@ -19,7 +19,7 @@ class TestCli:
             (CMD, "xxx", "", ["Usage", "Error"], 2),
         ],
     )
-    def test_cli(
+    def test_command(
         self, cli_runner, cmd, opts, exp_stdout, exp_stderr, returncode
     ):
         """test common options"""
@@ -33,25 +33,35 @@ class TestCli:
         )
 
     @pytest.mark.parametrize(
-        "cmd, e_stdout, in_str, except_str, retcode",
+        "cmd, e_stdout, in_str, exp_str, e_ret",
         [
             (
                 f"{CMD} {SUB_CMD[0]}",
                 "> ",
                 ["abc\n", "ABC XYZ\nあ い う\n", "\x04"],
-                ["cba", "ZYX CBA", "う い あ", "result", "[EOF]"],
+                ["result", "CBA", "ZYX CBA", "う い あ", "[EOF]"],
+                0,
+            ),
+            (
+                f"{CMD} {SUB_CMD[0]} -o",
+                "> ",
+                ["a", "あ", "\n", "\x04"],
+                [
+                    "result = 'A'",
+                    "result = 'あ'",
+                    "result = 'RETNE_YEK'",
+                    "[EOF]",
+                ],
                 0,
             ),
         ],
     )
-    def test_cli_defualt(
-        self, cli_runner, cmd, e_stdout, in_str, except_str, retcode
-    ):
-        inout = {"in": in_str, "out": except_str}
+    def test_cli(self, cli_runner, cmd, e_stdout, in_str, exp_str, e_ret):
+        in_out = {"in": in_str, "out": exp_str}
         cli_runner.test_interactive(
             cmd,
             e_stdout=e_stdout,
-            in_out=inout,
-            e_ret=retcode,
+            in_out=in_out,
+            e_ret=e_ret,
             terminate_flag=False,
         )

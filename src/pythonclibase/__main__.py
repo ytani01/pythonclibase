@@ -5,7 +5,7 @@ from . import CliBase, __package__, __version__, click_common_opts, get_logger
 
 @click.group(invoke_without_command=True)
 @click_common_opts(__version__)
-def cli(ctx, debug):
+def main(ctx, debug):
     """CLI top."""
     command_name = ctx.command.name
     __log = get_logger(__name__, debug)
@@ -19,19 +19,27 @@ def cli(ctx, debug):
         click.echo(ctx.get_help())
 
 
-@cli.command()
+@main.command()
+@click.option(
+    "--onekey/--line",
+    "-o",
+    is_flag=True,
+    default=False,
+    show_default=True,
+    help="one key mode",
+)
 @click.option("--script_file", "-s", type=str, default="", help="script file")
 @click_common_opts(__version__)
-def default(ctx, script_file, debug):
+def cli(ctx, onekey, script_file, debug):
     """CliBase behavior."""
     command_name = ctx.command.name
     __log = get_logger(__name__, debug)
-    __log.debug("command name=%a, script_file=%a", command_name, script_file)
+    __log.debug(
+        "command name=%a, onekey=%s, script_file=%a",
+        command_name,
+        onekey,
+        script_file,
+    )
 
-    click.echo()
-    click.echo(f"* package: {__package__}")
-    click.echo(f"* this command: {command_name}")
-    click.echo()
-
-    app = CliBase(script_file=script_file, debug=debug)
+    app = CliBase(onekey_mode=onekey, script_file=script_file, debug=debug)
     app.main()

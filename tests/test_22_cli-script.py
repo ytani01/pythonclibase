@@ -3,7 +3,7 @@ import os
 import pytest
 
 CMD = "pythonclibase"
-SUB_CMD = ["default"]
+SUB_CMD = ["cli"]
 
 SCRIPT_FILE = "sample_scriopt.txt"
 
@@ -32,7 +32,7 @@ class TestCliScript:
             (
                 f"{CMD} {SUB_CMD[0]}",
                 SCRIPT_FILE,
-                ["result", "cba", "ZYX CBA", "う い あ"],
+                ["result", "CBA", "ZYX CBA", "う い あ"],
                 0,
             ),
         ],

@@ -10,11 +10,12 @@ authors = [
 requires-python = ">=3.11"
 
 dependencies = [
+    "blessed>=1.22.0",
     "click>=8.3.0",
 ]
 
 [project.scripts]
-pythonclibase = "pythonclibase.__main__:cli"
+pythonclibase = "pythonclibase.__main__:main"
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]

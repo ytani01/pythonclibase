@@ -6,6 +6,8 @@
 import os
 import readline
 
+import blessed
+
 from .mylogger import errmsg, get_logger
 
 
@@ -27,26 +29,24 @@ class CliBase:
     def __init__(
         self,
         prompt_str: str = DEF_PROMPT_STR,
-        history_file: str = TMP_HISTFILE,
+        onekey_mode=False,
         script_file: str | None = None,
+        history_file: str = TMP_HISTFILE,
         debug=False,
     ):
         """Contractor."""
         self.__debug = debug
         self.__log = get_logger(self.__class__.__name__, self.__debug)
         self.__log.debug(
-            "prompt_str=%a, history_file=%a, script_file=%a",
+            "prompt_str=%a, onekey_mode=%s, history_file=%a, script_file=%a",
             prompt_str,
+            onekey_mode,
             history_file,
             script_file,
         )
 
         self.prompt_str = prompt_str
-
-        self.history_file = os.path.expanduser(
-            os.path.expandvars(history_file)
-        )
-        self.__log.debug("history_file=%a", self.history_file)
+        self.onekey_mode = onekey_mode
 
         if script_file:
             self.script_file = os.path.expanduser(
@@ -55,6 +55,25 @@ class CliBase:
             self.__log.debug("script_file=%a", self.script_file)
         else:
             self.script_file = None
+
+        self.history_file = history_file
+
+        if self.onekey_mode:
+            self.term = blessed.Terminal()
+            self.history_file = ""
+        else:
+            self.setup_historyfile(self.history_file)
+
+    def setup_historyfile(self, history_file: str):
+        """Set up history file."""
+        self.__log.debug("history_file=%s", self.history_file)
+        if not history_file:
+            return
+
+        self.history_file = os.path.expanduser(
+            os.path.expandvars(self.history_file)
+        )
+        self.__log.debug("history_file=%a", self.history_file)
 
         try:
             readline.read_history_file(self.history_file)
@@ -77,6 +96,9 @@ class CliBase:
     def main(self):
         """Main."""
         self.__log.debug("")
+
+        self.start()
+
         try:
             if self.script_file:
                 self.run_file(self.script_file)
@@ -85,34 +107,66 @@ class CliBase:
         finally:
             self.end()
 
+    def start(self):
+        """Start.
+
+        **TO BE OVERRIDE**
+
+        """
+        print()
+        print(f"* __package__: {__package__}")
+        print(f"* __name__: {__name__}")
+        print(f"* mode: {'onekey' if self.onekey_mode else 'line'}")
+        print()
+
     def end(self):
         """End."""
-        self.__log.debug("save history: %s", self.history_file)
-        try:
-            readline.write_history_file(self.history_file)
-        except Exception as _e:
-            self.__log.error(f"{self.history_file!r}: {errmsg(_e)}")
+        if self.history_file:
+            self.__log.debug("save history: %s", self.history_file)
+            try:
+                readline.write_history_file(self.history_file)
+            except Exception as _e:
+                self.__log.error(f"{self.history_file!r}: {errmsg(_e)}")
         self.__log.debug("done")
+
+    def keyinput(self) -> str:
+        """Key input."""
+        self.__log.debug("(onekey_mode: %s)", self.onekey_mode)
+
+        if self.onekey_mode:
+            with self.term.cbreak():
+                print(self.prompt_str, end="", flush=True)
+                instr = self.term.inkey()
+                if instr.is_sequence:
+                    instr = instr.name
+                if instr == "\x04":
+                    raise EOFError("(onekey_mode)")
+                return instr
+
+        return input(self.prompt_str)
+
+    def parse_line(self, line: str) -> str:
+        """Parse line.
+
+        **TO BE OVERRIDE**
+
+        """
+        self.__log.debug("line=%a", line)
+        return line
 
     def exec(self, line: str) -> str:
         """Send line.
+
         **TO BE OVERRIDE**
 
         エラー時には、""(空文字列)を返すようにすること。
         """
         self.__log.debug("line=%a", line)
 
-        result_str = line[::-1]  # 文字列反転(just an example)
-        self.__log.debug("result_str=%a")
+        result_str = line.upper()[::-1]  # e.g. 大文字変換+文字列反転
+        self.__log.debug("result_str=%a", result_str)
 
         return result_str
-
-    def parse_line(self, line: str) -> str:
-        """Parse line.
-        **TO BE OVERRIDE**
-        """
-        self.__log.debug("line=%a", line)
-        return line
 
     def handle_special(self, line: str):
         """Handle special command."""
@@ -159,17 +213,17 @@ class CliBase:
         """loop"""
         try:
             while True:
-                try:
-                    _line = input(self.prompt_str)
-                except EOFError as _e:
-                    print(" [EOF]")
-                    self.__log.debug(errmsg(_e))
-                    break
+                # _line = input(self.prompt_str)
+                _line = self.keyinput()
 
                 if self.process_line(_line):
                     continue
                 else:
                     break
+
+        except EOFError as _e:
+            print(" [EOF]")
+            self.__log.debug(errmsg(_e))
 
         except KeyboardInterrupt as _e:
             print("^C")
