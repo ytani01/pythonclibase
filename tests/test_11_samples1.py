@@ -4,9 +4,9 @@ SAMPLES_DIR = "samples"
 
 SAMPLE = [
     "__dummy__",
-    "01-simple.py",
+    "01-simple-command.py",
     "02-arg-opt.py",
-    "03-subs.py",
+    "03-subcommands.py",
     "04-async.py",
 ]
 SAMPLE_CMD = [

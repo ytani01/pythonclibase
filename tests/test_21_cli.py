@@ -16,7 +16,7 @@ class TestCli:
         "cmd, opts, exp_stdout, exp_stderr, returncode",
         [
             (CMD, "", ["Usage", "Commands"] + SUB_CMD, "", 0),
-            (CMD, "xxx", "", ["Usage", "Error"], 2),
+            (CMD, "xxx", "", ["Usage", "Error", "xxx"], 2),
         ],
     )
     def test_command(
@@ -38,19 +38,36 @@ class TestCli:
             (
                 f"{CMD} {SUB_CMD[0]}",
                 "> ",
-                ["abc\n", "ABC XYZ\nあ い う\n", "\x04"],
-                ["result", "CBA", "ZYX CBA", "う い あ", "[EOF]"],
+                ["1 2 3\n", "\x04"],
+                [
+                    "'numbers': [1.0, 2.0, 3.0]",
+                    "'sum': 6.0",
+                    "'ave': 2.0",
+                    "'min': 1.0",
+                    "'max': 3.0",
+                ],
                 0,
             ),
             (
-                f"{CMD} {SUB_CMD[0]} -o",
+                f"{CMD} {SUB_CMD[0]}",
                 "> ",
-                ["a", "あ", "\n", "\x04"],
+                ["1\n", "\x04"],
                 [
-                    "result = 'A'",
-                    "result = 'あ'",
-                    "result = 'RETNE_YEK'",
-                    "[EOF]",
+                    "ERROR:",
+                    "'warning': 'only one number",
+                    "'status': 1",
+                ],
+                0,
+            ),
+            (
+                f"{CMD} {SUB_CMD[0]}",
+                "> ",
+                ["abc abc\n", "\x04"],
+                [
+                    "ERROR:",
+                    "'error': ",
+                    "ValueError: could not convert string to float: ",
+                    "'status': -1",
                 ],
                 0,
             ),

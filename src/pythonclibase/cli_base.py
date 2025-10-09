@@ -62,9 +62,9 @@ class CliBase:
             self.term = blessed.Terminal()
             self.history_file = ""
         else:
-            self.setup_historyfile(self.history_file)
+            self._setup_historyfile(self.history_file)
 
-    def setup_historyfile(self, history_file: str):
+    def _setup_historyfile(self, history_file: str):
         """Set up history file."""
         self.__log.debug("history_file=%s", self.history_file)
         if not history_file:
@@ -93,6 +93,20 @@ class CliBase:
         except Exception as _e:
             self.__log.error("%s: %s", type(_e).__name__, _e)
 
+    def _end(self):
+        """End.
+
+        **Important**
+        Don't override
+        """
+        if self.history_file:
+            self.__log.debug("save history: %s", self.history_file)
+            try:
+                readline.write_history_file(self.history_file)
+            except Exception as _e:
+                self.__log.error(f"{self.history_file!r}: {errmsg(_e)}")
+        self.__log.debug("done")
+
     def main(self):
         """Main."""
         self.__log.debug("")
@@ -101,11 +115,12 @@ class CliBase:
 
         try:
             if self.script_file:
-                self.run_file(self.script_file)
+                self._run_file(self.script_file)
             else:
-                self.loop()
+                self._loop()
         finally:
             self.end()
+            self._end()
 
     def start(self):
         """Start.
@@ -120,16 +135,96 @@ class CliBase:
         print()
 
     def end(self):
-        """End."""
-        if self.history_file:
-            self.__log.debug("save history: %s", self.history_file)
-            try:
-                readline.write_history_file(self.history_file)
-            except Exception as _e:
-                self.__log.error(f"{self.history_file!r}: {errmsg(_e)}")
-        self.__log.debug("done")
+        """Start.
 
-    def keyinput(self) -> str:
+        **TO BE OVERRIDE**
+
+        """
+        print("END")
+
+    def parse_line(self, line: str) -> dict:
+        """Parse line.
+
+        **TO BE OVERRIDE**
+
+        'line'の解析結果をdict型で返す。
+
+        parsed_data['status']: True/False
+        """
+        try:
+            parsed_data = {
+                "numbers": [float(w) for w in line.split()],
+                "status": 0,
+            }
+        except Exception as e:
+            msg = errmsg(e)
+            parsed_data = {
+                "error": msg,
+                "status": -1,
+                "line": line,
+            }
+
+        self.__log.debug("parsed_data=%s", parsed_data)
+        return parsed_data
+
+    def exec(self, data: dict) -> dict:
+        """Send line.
+
+        **TO BE OVERRIDE**
+
+        dict型の'data'を受け取り、処理を実行する。
+        結果をdict型で返す。
+        """
+        self.__log.debug("data=%s", data)
+
+        if len(data["numbers"]) >= 2:
+            nums = data["numbers"]
+            result_data = {
+                "numbers": nums,
+                "sum": sum(nums),
+                "ave": sum(nums) / len(nums),
+                "min": min(nums),
+                "max": max(nums),
+                "status": 0,
+            }
+        else:
+            result_data = {
+                "warning": "only one number",
+                "status": 1,
+                "data": data,
+            }
+
+        self.__log.debug("result_data=%s", result_data)
+        return result_data
+
+    def verify_result(self, result: dict) -> bool:
+        """Verify the result.
+
+        **TO BE OVERRIDE**
+
+        """
+        self.__log.debug("result=%s", result)
+        return result["status"] == 0
+
+    def print_result(self, result_data: dict):
+        """Print result.
+
+        **TO BE OVERRIDE**
+
+        """
+        self.__log.debug("result_data=%s", result_data)
+        print(f"SUCCESS: {result_data}")
+
+    def print_error(self, result_data: dict):
+        """Print error.
+
+        **TO BE OVERRIDE**
+
+        """
+        self.__log.debug("result_data=%s", result_data)
+        print(f"ERROR: {result_data}")
+
+    def _keyinput(self) -> str:
         """Key input."""
         self.__log.debug("(onekey_mode: %s)", self.onekey_mode)
 
@@ -145,76 +240,58 @@ class CliBase:
 
         return input(self.prompt_str)
 
-    def parse_line(self, line: str) -> str:
-        """Parse line.
-
-        **TO BE OVERRIDE**
-
-        """
-        self.__log.debug("line=%a", line)
-        return line
-
-    def exec(self, line: str) -> str:
-        """Send line.
-
-        **TO BE OVERRIDE**
-
-        エラー時には、""(空文字列)を返すようにすること。
-        """
-        self.__log.debug("line=%a", line)
-
-        result_str = line.upper()[::-1]  # e.g. 大文字変換+文字列反転
-        self.__log.debug("result_str=%a", result_str)
-
-        return result_str
-
     def handle_special(self, line: str):
         """Handle special command."""
         self.__log.debug("line=%a", line)
         self.__log.info("**WIP**: Special comman.")
         return
 
-    def process_line(self, line: str):
+    def process_line(self, line: str) -> bool:
         """Process the line."""
         self.__log.debug("line=%a", line)
 
         if not line:
             return True
 
-        line = line.strip()
+        if not self.onekey_mode:
+            line = line.strip()
 
-        if line.startswith(self.COMMENT_STR):
-            self.__log.debug("comment line: ignored")
+            if line.startswith(self.COMMENT_STR):
+                self.__log.debug("comment line: ignored")
+                return True
+
+            if line.startswith(self.SPECIAL_COMMAND_PREFIX):
+                self.handle_special(line)
+                return True
+
+        _parsed_data = self.parse_line(line)
+        self.__log.debug("parsed_data=%a", _parsed_data)
+        if not _parsed_data:
+            self.__log.error("parse error: ignored")
             return True
 
-        if line.startswith(self.SPECIAL_COMMAND_PREFIX):
-            self.handle_special(line)
-            return True
-
-        _parsed_line = self.parse_line(line)
-        self.__log.debug("parsed_line=%a", _parsed_line)
-        if not _parsed_line:
-            self.__log.warning("parse error: ignored")
+        if _parsed_data.get("status") != 0:
+            self.print_error(_parsed_data)
             return True
 
         try:
-            result = self.exec(_parsed_line)
-            if not result:
-                print("[ERROR]")
+            result = self.exec(_parsed_data)
+            if self.verify_result(result):
+                self.print_result(result)
             else:
-                print(f"result = {result!r}")
+                self.print_error(result)
         except Exception as _e:
             self.__log.warning(errmsg(_e))
             return False
 
         return True
 
-    def loop(self):
+    def _loop(self):
         """loop"""
         try:
             while True:
                 # _line = input(self.prompt_str)
-                _line = self.keyinput()
+                _line = self._keyinput()
 
                 if self.process_line(_line):
                     continue
@@ -229,7 +306,7 @@ class CliBase:
             print("^C")
             self.__log.debug(errmsg(_e))
 
-    def run_file(self, script_file=""):
+    def _run_file(self, script_file=""):
         """Run command file."""
         if not script_file:
             script_file = self.script_file

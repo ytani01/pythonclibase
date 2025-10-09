@@ -11,9 +11,7 @@ SCRIPT_FILE = "sample_scriopt.txt"
 @pytest.fixture(autouse=True)
 def setup_and_teardown():
     test_script = r"""
-abc
-ABC XYZ
-あ い う
+1 2 3
 """
     with open(SCRIPT_FILE, "w") as f:
         f.write(test_script)
@@ -32,7 +30,13 @@ class TestCliScript:
             (
                 f"{CMD} {SUB_CMD[0]}",
                 SCRIPT_FILE,
-                ["result", "CBA", "ZYX CBA", "う い あ"],
+                [
+                    "'numbers': [1.0, 2.0, 3.0]",
+                    "'sum': 6.0",
+                    "'ave': 2.0",
+                    "'min': 1.0",
+                    "'max': 3.0",
+                ],
                 0,
             ),
         ],

@@ -1,6 +1,7 @@
 import click
 
 from . import CliBase, __package__, __version__, click_common_opts, get_logger
+from .cmd_onekey1 import OneKeyApp
 
 
 @click.group(invoke_without_command=True)
@@ -20,26 +21,33 @@ def main(ctx, debug):
 
 
 @main.command()
-@click.option(
-    "--onekey/--line",
-    "-o",
-    is_flag=True,
-    default=False,
-    show_default=True,
-    help="one key mode",
-)
 @click.option("--script_file", "-s", type=str, default="", help="script file")
 @click_common_opts(__version__)
-def cli(ctx, onekey, script_file, debug):
-    """CliBase behavior."""
+def cli(ctx, script_file, debug):
+    """CliBase sample.
+
+    sum, ave, min, max
+    """
     command_name = ctx.command.name
     __log = get_logger(__name__, debug)
     __log.debug(
-        "command name=%a, onekey=%s, script_file=%a",
+        "command name=%a, script_file=%a",
         command_name,
-        onekey,
         script_file,
     )
 
-    app = CliBase(onekey_mode=onekey, script_file=script_file, debug=debug)
+    app = CliBase(script_file=script_file, debug=debug)
+    app.main()
+
+
+@main.command()
+@click.option("--script_file", "-s", type=str, default="", help="script file")
+@click_common_opts(__version__)
+def onekey(ctx, script_file, debug):
+    """CliBase onekey sample."""
+    command_name = ctx.command.name
+    __log = get_logger(__name__, debug)
+    __log.debug("command name=%a, script_file=%a", command_name, script_file)
+
+    app = OneKeyApp(script_file=script_file, debug=debug)
     app.main()
